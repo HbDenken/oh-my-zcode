@@ -128,7 +128,11 @@ the workspace is not a Git repository.
 
 `.ignore` still carries the allowlist that keeps cloned sources readable to
 ZCode's ripgrep-based search (`.ignore` rules take precedence over Git exclude
-rules). Update that managed block in place when present; otherwise append it,
+rules). That allowlist only reaches the Grep tool: the main session's Bash
+`grep` is a ugrep wrapper that honors `.gitignore` only, so when the project's
+`.gitignore` already ignores `.oh-my-zcode/`, search cloned sources with
+`grep --no-ignore-files`, start the search inside `repos/`, or Read files by
+path. Update that managed block in place when present; otherwise append it,
 adding only missing lines:
 
 ```ignore

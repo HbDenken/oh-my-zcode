@@ -22,9 +22,11 @@ import { fileURLToPath } from 'node:url';
 const MAIN_AGENT_TYPE = 'zcode-agent';
 const SUBAGENT_PREFIX = 'zcode-';
 
-// 宿主注入上限（docs/zcode-port.md「宿主能力边界」）。超限时宿主是截断、丢弃
-// 还是报错未实测，所以不自行截断协议——截断会造出半条规则，比不注入更糟。
+// 宿主有两道限额（docs/zcode-port.md「宿主能力边界」）：单体 hook 输出 32768 字节；
+// 同一 SessionStart 的全部 hook 输出合并后 24000 个 UTF-16 单元，超出即截尾加
+// `...`，不报错。两道都不自行截断协议——截断会造出半条规则，比不注入更糟，只告警。
 const INJECT_LIMIT_BYTES = 32768;
+const MERGED_CONTEXT_UNITS = 24000;
 const STDIN_TIMEOUT_MS = 800;
 // SessionStart payload 只有几 KB。上限只防宿主行为变化造成无界缓冲；超限截断后
 // JSON.parse 失败会走「按主 Agent 注入」的安全方向，不会被误判成子会话。
@@ -116,12 +118,13 @@ function selftest() {
   const root = resolveRoot();
   const path = protocolPath(root);
   const exists = existsSync(path);
-  const bytes = exists ? Buffer.byteLength(readFileSync(path, 'utf8'), 'utf8') : 0;
+  const text = exists ? readFileSync(path, 'utf8') : '';
+  const bytes = Buffer.byteLength(text, 'utf8');
   // 宿主限额作用于 stdout 的 JSON 包装（含 hookSpecificOutput 外壳），不是协议
   // 本体；两者相差数百字节，按本体算余量会偏乐观。
-  const emittedBytes = exists
-    ? Buffer.byteLength(hookPayload(readFileSync(path, 'utf8')), 'utf8')
-    : 0;
+  const emittedBytes = exists ? Buffer.byteLength(hookPayload(text), 'utf8') : 0;
+  // 合并限额按 UTF-16 单元计（即 string.length），且与其他插件的 hook 输出共享。
+  const units = text.length;
   const probes = [
     ['主会话 main_turn', 'zcode-agent', false],
     ['内置 Explore 子会话（DB 实证）', 'zcode-Explore', true],
@@ -143,9 +146,12 @@ function selftest() {
         protocolPath: path,
         protocolExists: exists,
         protocolBytes: bytes,
+        protocolUnits: units,
         emittedBytes,
         limitBytes: INJECT_LIMIT_BYTES,
         headroomBytes: INJECT_LIMIT_BYTES - emittedBytes,
+        mergedContextLimitUnits: MERGED_CONTEXT_UNITS,
+        mergedHeadroomUnits: MERGED_CONTEXT_UNITS - units,
         subagentFilter: Object.fromEntries(
           probes.map(([label, probe, expected]) => [
             `${label} (${probe || '<空>'})`,
@@ -181,6 +187,12 @@ async function main() {
   if (bytes > INJECT_LIMIT_BYTES) {
     process.stderr.write(
       `[oh-my-zcode] injected payload ${bytes}B exceeds ${INJECT_LIMIT_BYTES}B SessionStart limit; trim hooks/orchestrator-protocol.md\n`,
+    );
+  }
+  // 合并上下文超限时宿主静默截尾（Verify / Communication 段先丢），上一条告警不会触发。
+  if (protocol.length > MERGED_CONTEXT_UNITS) {
+    process.stderr.write(
+      `[oh-my-zcode] protocol is ${protocol.length} UTF-16 units, over the ${MERGED_CONTEXT_UNITS}-unit merged SessionStart context limit; the host truncates the tail silently; trim hooks/orchestrator-protocol.md\n`,
     );
   }
 

@@ -36,9 +36,13 @@ repeated patterns, friction, and improvement opportunities.
 ### Session Discovery
 
 1. **Locate session logs** - ZCode writes per-day JSONL logs under
-   `~/.zcode/cli/log/zcode-<date>.jsonl`. List the most recent files and
-   extract session records (session id, directory, model, tool usage) with
-   Bash `grep`/`jq`-style filtering. Adjust the number of files analyzed to
+   `~/.zcode/cli/log/zcode-<date>.jsonl`. Each line is one event carrying a
+   `sessionId`; tool usage sits in `tool.call.*` (`context.toolName`) and
+   models in `model.request.completed` (`context.providerId`/`modelId`). The
+   logs carry no working directory: take it from the `directory` column of the
+   `session` table in `~/.zcode/cli/db/db.sqlite` (copy `db.sqlite` with its
+   `-wal` and `-shm` to a temp dir, open the copy read-only; `node:sqlite`
+   works, `jq` is often not installed). Adjust the number of files analyzed to
    `--last N` if specified.
 
 2. **Analyze the current conversation transcript** - For the active session,
@@ -316,6 +320,6 @@ yet.
 - Do not overfit to a single session unless the user explicitly asks for that
   exact reusable workflow.
 - Do not use private or sensitive material as examples in generated assets.
-- When config, prompt, agent, skill, MCP, or plugin files change, tell the user:
-  "This should apply on the next ZCode run; restart ZCode if you need it
-  immediately."
+- When config, prompt, skill, MCP, or plugin files change, tell the user:
+  "This applies to new sessions." When `agents/` files change, add: "Restart
+  ZCode so the new agents enter the agent list."

@@ -61,14 +61,14 @@ Tool permission boundaries:
   unavailable unless written as full names (`mcp__<server>__<tool>`, e.g.
   `mcp__plugin_oh-my-zcode_context7__query-docs`), and
   skills may become unavailable to that subagent.
-- Subagents cannot spawn further subagents (stated by the plugin docs; host runtime behaviour unverified).
+- Subagents cannot spawn further subagents (verified on ZCode 0.18.4: subagent sessions get no Agent tool).
 - Subagents only see MCP servers connected when the session started.
 
 Common customizations:
 
 - **Tune models**: assign a specific `modelSelection` object per subagent in
-  its `.md` file, or via Settings → 子智能体. Note the model is the host
-  default model, not the main session's current model.
+  its `.md` file, or via Settings → 子智能体. Without one the subagent runs on
+  the main session's current model (verified on ZCode 0.18.4).
 - **Limit costs**: cheaper models for fixer / librarian lanes.
 - **Improve quality**: stronger models for oracle, or design-heavy designer work.
 - **Enable observer**: point it at a vision-capable model; it needs one.
@@ -94,9 +94,10 @@ Configuration changes affect future agent behavior, so treat them as user-owned.
    - Mention cost, permissions, or delegation changes before applying them.
    - Be explicit if a model/provider change may increase spend.
 5. **Tell the user about restart requirements.**
-   - Subagent definition changes require a **new session** to take effect
-     (running sessions are not hot-reloaded).
-   - Phrase it as: "This applies to new sessions; start a new session to use it."
+   - `agents/` changes need a **ZCode restart** to enter the agent list (the
+     registry is cached at startup); hook, skill and command changes take
+     effect in a **new session**. Running sessions are never hot-reloaded.
+   - Phrase it as: "This applies to new sessions; restart ZCode if agents changed."
 
 ## Configuration Workflow
 
@@ -118,4 +119,4 @@ When making or proposing changes:
 5. **Validate**
    - Ensure the markdown frontmatter remains parseable.
    - Confirm `name`/`description` are present (missing → file ignored with a diagnostic).
-   - Remind the user a new session is required.
+   - Remind the user: a new session is required; agent definitions additionally need a ZCode restart.

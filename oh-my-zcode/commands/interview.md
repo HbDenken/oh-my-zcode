@@ -65,12 +65,14 @@ the local exclude file via `git rev-parse --git-common-dir` and append
 `.oh-my-zcode/interview/` to `<common-dir>/info/exclude` if missing (creating
 `info/` if needed), leaving tracked `.gitignore` untouched. Add `!.oh-my-zcode/`,
 `!.oh-my-zcode/interview/`, `!.oh-my-zcode/interview/**` to `.ignore` if missing
-so ZCode's search can still read the spec. Never duplicate existing entries. The
-bare `!.oh-my-zcode/` line is required — without it the spec stays invisible to
-codebase search. Skip the Git exclude step if the workspace is not a Git
+so ZCode's Grep tool can still read the spec. Never duplicate existing entries.
+The bare `!.oh-my-zcode/` line is required — without it the spec stays invisible
+to the Grep tool. The main session's Bash `grep` honors only `.gitignore`, so if
+that file ignores `.oh-my-zcode/`, read the spec by its known path instead of
+searching for it. Skip the Git exclude step if the workspace is not a Git
 repository.
 
-After each round, update the specification document at `.oh-my-zcode/interview/<title>.md` with the Write tool so the user can review it at any time (keep the title stable once chosen).
+After each round, update the specification document at `.oh-my-zcode/interview/<title>.md` so the user can review it at any time (keep the title stable once chosen). On ZCode, Write refuses to overwrite an existing file that was not Read first in the conversation: Read it before rewriting, or Edit it in place.
 
 Ask the questions in your reply text (numbered, with options and a suggested option), and wait for the user's answers before the next round.
 

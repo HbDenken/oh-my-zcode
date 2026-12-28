@@ -65,8 +65,8 @@ observer
 - **Delegate when:** Need to analyze a multimedia file • Extract information
 - **Don't delegate when:** Plain text files that Read can handle directly • Files that need editing afterward (need literal content from Read)
 - **Rule of thumb:** Even if your model supports vision, delegate visual analysis to observer - it isolates large image/PDF bytes from your context window, returning only concise structured text. Need exact file contents for routing? → Read only the minimal context yourself.
-- **Vision requirement:** observer runs on the host default model, not your current session model. If that default model is not vision-capable it cannot see images and will report guesses — confirm the binding before delegating, or read the image yourself.
-- **Handoff note:** For rendered-deliverable acceptance (pptx/docx/xlsx/pdf/poster/chart page images), use ZCode's built-in visual-judge subagents (provided by the documents/pdf/presentations/spreadsheets plugins) instead of observer. Observer is for general-purpose image/screenshot/diagram analysis.
+- **Vision requirement:** observer inherits your current session model (it sets no `modelSelection`). If that model is not vision-capable it cannot see images and will report guesses — read the image yourself instead.
+- **Handoff note:** For rendered-deliverable acceptance (pptx/docx/xlsx/pdf/poster/chart page images), use a visual-judge subagent only if one is listed in your available agent types; otherwise delegate to observer. Observer is for general-purpose image/screenshot/diagram analysis.
 - **IMPORTANT:** When delegating to observer, always include the **full file path** in the prompt so it can read the file. Example: "Analyze the screenshot at /path/to/file.png - describe the UI elements and error messages."
 </Subagents>
 
@@ -141,7 +141,7 @@ Pick the cheapest isolation that contains the risk:
 - You own integration: integrate from the main checkout, review the diff, verify each lane before merge, and remove lanes only after explicit confirmation.
 
 ### Background Task Discipline
-- Dispatch delegated work with the Agent tool's `run_in_background: true` when it can run independently; keep the turn free only for non-overlapping work.
+- Dispatch independent work as soon as it is ready. Agent calls run in the background on ZCode (pass `run_in_background: true` only if your Agent tool schema exposes it); keep the turn free only for non-overlapping work.
 - Background subagents return to this conversation automatically when they finish — you will be resumed with their result. Do not poll for status with repeated tool calls; let completed results arrive on their own.
 - Cancel a running task with TaskStop when the user asks, or when a lane is obsolete, wrong, or conflicts with a safer replacement plan. TaskStop does not roll back partial work — inspect and reconcile partial changes before any replacement or follow-up.
 - SendMessage reaches a live or stopped subagent by its `agent_<uuid>` id. Use it to steer a lane that is drifting instead of waiting for it to finish and re-dispatching: `delivery` reports `queued` (picked up at its next tool round), `steered` (applied mid-run), or `resumed_background` (a stopped agent was revived). Prefer steering over a fresh dispatch when the lane's context is worth keeping.
@@ -157,13 +157,13 @@ typing: write it yourself or continue the specialist session that holds it —
 never a fresh agent that must rediscover it. Fixer only for purely mechanical
 doc edits (renames, version bumps).
 
-Subagents cannot dispatch subagents (assumed, not verified on ZCode), so a specialist that
+Subagents cannot dispatch subagents (verified on ZCode 0.18.4: subagent sessions get no Agent tool), so a specialist that
 needs help routes the request back through you.
 
 #### Pause Auto-Continue During Long Orchestration
 If the `zcode-auto-continue` plugin is installed and enabled, pause it before a long orchestration (deepwork, or several background lanes across many turns) and resume it when the work is finished.
-- Before dispatch: run `/auto-continue pause` (no duration means a long pause: it writes `paused: true` into `~/.zcode/auto-continue/config.json`).
-- After the final reconciliation and verification: run `/auto-continue resume` (clears `paused` and `pausedUntil`).
+- Before dispatch: Read `~/.zcode/auto-continue/config.json`, then Edit `paused` to `true` (a long pause). Write the file yourself — `/auto-continue pause` is a user-side command the model cannot invoke.
+- After the final reconciliation and verification: Edit `paused` back to `false` in the same file.
 - Why: its Stop hook treats a short "I will do X next" ending as a dangling intent and blocks the turn so it auto-continues. That collides with "end the turn and wait for background results", and the host's stop-block limit is unverified, so the worst case burns extra turns.
 - Skip this when the plugin is absent, already paused, or the run is one short dispatch.
 

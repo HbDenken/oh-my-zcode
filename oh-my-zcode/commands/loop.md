@@ -25,10 +25,10 @@ Examples:
 
 Once all three are clear, run the loop per the `loop-engineering` skill (success types, attempt protocol, and escalation rules live there).
 
-Before the first attempt, keep history out of git: resolve the local exclude file via `git rev-parse --git-common-dir` and append `.oh-my-zcode/loop-history/` to `<common-dir>/info/exclude` if missing (creating `info/` if needed), leaving tracked `.gitignore` untouched. Add `!.oh-my-zcode/`, `!.oh-my-zcode/loop-history/`, `!.oh-my-zcode/loop-history/**` to `.ignore` if missing so ZCode's search can still read history. Never duplicate existing entries. Skip the Git exclude step if the workspace is not a Git repository.
+Before the first attempt, keep history out of git: resolve the local exclude file via `git rev-parse --git-common-dir` and append `.oh-my-zcode/loop-history/` to `<common-dir>/info/exclude` if missing (creating `info/` if needed), leaving tracked `.gitignore` untouched. Add `!.oh-my-zcode/`, `!.oh-my-zcode/loop-history/`, `!.oh-my-zcode/loop-history/**` to `.ignore` if missing so ZCode's Grep tool can still read history (the main session's Bash `grep` honors only `.gitignore`; when that file ignores `.oh-my-zcode/`, read history files by their known paths). Never duplicate existing entries. Skip the Git exclude step if the workspace is not a Git repository.
 
 User input: $ARGUMENTS
 
 Per attempt: dispatch the execute subagent chosen per the `loop-engineering` skill's Grill step (fixer by default; designer / Explore / librarian when the goal calls for it), verify against successCriteria, write `.oh-my-zcode/loop-history/loop-<timestamp>/history-001.md` (increment the number each attempt) with PASS/FAIL + reason, then follow the skill's monitor rules (PASS stops, FAIL under max retries, FAIL at max escalates).
 
-If the `zcode-auto-continue` plugin is enabled, run `/auto-continue pause` before the first attempt and `/auto-continue resume` once the loop stops (PASS or max attempts).
+If the `zcode-auto-continue` plugin is enabled, pause it before the first attempt and resume it once the loop stops (PASS or max attempts) by editing `paused` in `~/.zcode/auto-continue/config.json` (`true` / `false`; Read then Edit — `/auto-continue pause` is a user-side command the model cannot invoke).

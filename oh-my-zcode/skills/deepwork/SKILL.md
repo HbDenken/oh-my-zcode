@@ -138,14 +138,16 @@ Setup: before creating any deepwork file in a Git repository, resolve the local
 exclude file via `git rev-parse --git-common-dir` and ensure
 `<common-dir>/info/exclude` (creating `info/` if missing) contains
 `.oh-my-zcode/deepwork/`, adding it only if missing and leaving tracked
-`.gitignore` untouched. ZCode's ripgrep-based search would then skip the state
-directory, so `.ignore` must also contain `!.oh-my-zcode/`,
+`.gitignore` untouched. ZCode's ripgrep-based Grep tool would then skip the
+state directory, so `.ignore` must also contain `!.oh-my-zcode/`,
 `!.oh-my-zcode/deepwork/` plus `!.oh-my-zcode/deepwork/**` (`.ignore` rules take
 precedence over Git exclude rules), adding only missing entries. The bare
 `!.oh-my-zcode/` line is required: gitignore semantics do not re-include a file
 under an excluded parent directory, so without it the progress file stays
-invisible to codebase search. Skip the Git exclude step if the workspace is not
-a Git repository.
+invisible to the Grep tool. That allowlist does not reach the main session's
+Bash `grep` (a ugrep wrapper honoring only `.gitignore`), so read the progress
+file by its known path rather than searching for it. Skip the Git exclude step
+if the workspace is not a Git repository.
 
 Resume: read the progress file, then only the References it points to. Nothing else.
 

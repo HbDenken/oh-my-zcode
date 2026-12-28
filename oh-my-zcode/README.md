@@ -23,7 +23,7 @@
 
 ## 安装
 
-前置条件：系统 PATH 中有可用的 `node`（SessionStart hook 依赖）。
+前置条件：系统 PATH 中有可用的 `node`（SessionStart hook 依赖）。宿主不经 shell、按 ZCode 进程的 PATH 直接 spawn 这个 `node`（`mode:"argv"`），只在 shell 启动文件里配置的 PATH 不生效。
 
 1. 打开 ZCode → 设置 → 插件
 2. 点右上角 **创建 → 添加插件市场**，选择本仓库根目录（含 `marketplace.json`）
@@ -32,7 +32,7 @@
 
 ## 模型
 
-子智能体模型 = 宿主默认模型（不跟随主 Agent 当前模型，ZCode 0.17.1 源码 schema 实证：agent frontmatter 的模型字段是 `modelSelection: {providerId, modelId, options.reasoningLevel?}`，字符串形式的 `model` / `thoughtLevel` 不在 schema 内、会被静默忽略——插件定义里不写它，写了也无效）。
+子智能体模型 = 主 Agent 当前模型（未写 `modelSelection` 时继承父会话。ZCode 0.18.4 源码实证：默认模型规则只对 built-in 生效，插件 agent 落到 `parentSelection`；DB 里 oracle 与同时刻主会话模型逐次一致。agent frontmatter 的模型字段是 `modelSelection: {providerId, modelId, options.reasoningLevel?}`，字符串形式的 `model` / `thoughtLevel` 不在 schema 内、会被静默忽略——插件定义里不写它，写了也无效）。内置 Explore / general-purpose 不在此列：主模型为 GLM-5.4 / GLM-5.3 时宿主会把它们降到 GLM-5.3-Flash。
 
 要为某个子智能体指定模型：
 
@@ -67,7 +67,8 @@ modelSelection:
 ## 已知限制
 
 - 插件子智能体在 设置 → 子智能体 中只读；覆盖/停用 = 复制到 `~/.zcode/agents/` 后修改
-- 子智能体不能再派子智能体（宿主运行时行为未验证，按假设处理），编排只在主 Agent 层
+- 子智能体不能再派子智能体（ZCode 0.18.4 已实证：子会话工具表没有 `Agent` / `SendMessage`），编排只在主 Agent 层
 - 自定义 `tools` 白名单的子智能体会失去 MCP 工具和技能；需要技能时用 frontmatter `skills: [name]` 显式放行（designer 已放行 `design`）。librarian 已用全名接入 WebSearch 与 context7/gh_grep，其余 agents 按最小工具集设计
+- librarian 白名单里的三个 `mcp__` 工具是硬依赖：context7 / gh_grep 任一未连接，或父会话 MCP 快照里缺这些工具，librarian 启动即抛 ConfigurationError，不会降级为只用 WebSearch
 - 动态 workflow 的 agent `isolation: "worktree"` 在 ZCode 未实现（运行时抛错），不要使用；worktree 并行只在 Desktop 原生任务里成立
 - `context7` MCP 免 key 可用（有速率限制）；如需 API key，直接在 `.mcp.json` 的 `headers` 里加 `Authorization` 即可（静态 headers 不受官方 auth 的保留头限制）
