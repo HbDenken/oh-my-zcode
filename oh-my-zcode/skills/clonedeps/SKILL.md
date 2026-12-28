@@ -107,15 +107,18 @@ The orchestrator owns final approval. Before cloning:
 5. Ask for confirmation before network cloning unless the user explicitly asked
    to clone immediately.
 
-### Step 4: Update Ignore Files
+### Step 4: Update Local Git Exclude and ZCode Allowlist
 
-Before cloning artifacts or cleaning cloned dependencies, inspect existing
-`.gitignore` and `.ignore`. Update the managed block in place when present;
-otherwise append it. Add only the missing exact lines below, never duplicate
-entries or modify unrelated rules. These blocks keep cloned artifacts git-local
-while the `.ignore` allowlist keeps them readable to ZCode.
+Before cloning artifacts or cleaning cloned dependencies in a Git repository,
+resolve the repository's local exclude file via `git rev-parse --git-common-dir`
+and edit `<common-dir>/info/exclude` (creating `info/` if missing). Using the
+common dir's `info/exclude` applies to both the main repository and linked
+worktrees without modifying tracked `.gitignore`. Update the managed block in
+place when present; otherwise append it. Add only the missing exact lines below,
+never duplicate entries or modify unrelated rules. Skip the Git exclude step if
+the workspace is not a Git repository.
 
-`.gitignore`:
+`<common-dir>/info/exclude`:
 
 ```gitignore
 # BEGIN oh-my-zcode clonedeps
@@ -123,7 +126,10 @@ while the `.ignore` allowlist keeps them readable to ZCode.
 # END oh-my-zcode clonedeps
 ```
 
-`.ignore`:
+`.ignore` still carries the allowlist that keeps cloned sources readable to
+ZCode's ripgrep-based search (`.ignore` rules take precedence over Git exclude
+rules). Update that managed block in place when present; otherwise append it,
+adding only missing lines:
 
 ```ignore
 # BEGIN oh-my-zcode clonedeps
@@ -136,6 +142,8 @@ while the `.ignore` allowlist keeps them readable to ZCode.
 .oh-my-zcode/clonedeps/repos/**/.git/**
 # END oh-my-zcode clonedeps
 ```
+
+Read cloned sources by their absolute path.
 
 ### Step 5: Clone Sources Manually
 
@@ -208,9 +216,10 @@ Write `.oh-my-zcode/clonedeps.json` so future agents know what exists:
 If a clone fails after earlier clones succeeded, still write state for the
 successful clones so future inspection is not misleading.
 
-Do not add `.oh-my-zcode/clonedeps.json` to `.gitignore`. It is small, reviewable
-project metadata that can be committed. Only the cloned repository contents
-under `.oh-my-zcode/clonedeps/repos/` should be ignored.
+Do not add `.oh-my-zcode/clonedeps.json` to `.gitignore` or
+`<common-dir>/info/exclude`. It is small, reviewable project metadata that can be
+committed. Only the cloned repository contents under
+`.oh-my-zcode/clonedeps/repos/` should be ignored.
 
 ### Step 7: Register Dependency Source in AGENTS.md
 
@@ -245,7 +254,12 @@ make agents read it for the basic repo list.
 When the user asks to clean cloned dependencies, remove:
 
 - `.oh-my-zcode/clonedeps/repos/`
-- the managed clonedeps marker blocks from `.gitignore` and `.ignore`
+- any legacy managed clonedeps block from `.gitignore` written by earlier
+  versions, and the managed clonedeps allowlist block from `.ignore`
+- the shared managed clonedeps marker block from `<common-dir>/info/exclude`
+  only if no other linked worktree (check `git worktree list --porcelain`) still
+  has `.oh-my-zcode/clonedeps/repos/`; otherwise keep the shared rule so other
+  checkouts' clones remain ignored
 
 Ask before removing `.oh-my-zcode/clonedeps.json` or the `AGENTS.md` section because
 they may be intentional project metadata.

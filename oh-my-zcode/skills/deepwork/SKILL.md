@@ -116,32 +116,44 @@ After designer work:
 
 ## State
 
-Keep state small and current. It exists to resume after context loss, not to
-log activity.
+`.oh-my-zcode/deepwork/` is the resume index for Deepwork-owned state, not a
+second workspace for process documents. Keep it small and current; it exists to
+resume after context loss, not to log activity.
 
 - create and maintain a local markdown progress file under `.oh-my-zcode/deepwork/`;
-- save code/doc deliverables to project paths (e.g. `src/`, `docs/`); reserve
-  `.oh-my-zcode/deepwork/` strictly for progress files;
+- save code/doc deliverables to project paths (e.g. `src/`, `docs/`); other
+  Deepwork process files do not belong under `.oh-my-zcode/deepwork/` — durable
+  verdicts, research and decisions go to the project's existing tracked
+  documentation paths. Generated assets stay where their producing script or
+  path contract requires them;
 - rewrite the progress file in place, at most about 40 lines of plain prose:
   status, pass and its goal, next step, constraints and decisions, running lanes
-  (one line each), and the ranked known-issues list. No activity log — history
-  lives in git commits and gate verdicts;
-- topic files in `.oh-my-zcode/deepwork/` only for what will be re-read: gate
-  verdicts and research. One file per topic; a retry overwrites it. Plans, specs,
-  and docs go to real project paths. Routine lane results stay in the subagent completion notices;
+  (one line each), a concise References list of project files (with an optional
+  `sha`), and the ranked known-issues list. No activity log — history lives in
+  git commits and gate verdicts;
 - update state at pass transitions, decisions, and blockers — not after every
   lane.
 
-Setup: before creating any deepwork file, ensure `.gitignore` contains
-`.oh-my-zcode/deepwork/` and `.ignore` contains `!.oh-my-zcode/`,
-`!.oh-my-zcode/deepwork/` plus `!.oh-my-zcode/deepwork/**`, adding only missing
-entries. The bare `!.oh-my-zcode/` line is required: gitignore semantics do not
-re-include a file under an excluded parent directory, so without it the progress
-file stays invisible to codebase search.
+Setup: before creating any deepwork file in a Git repository, resolve the local
+exclude file via `git rev-parse --git-common-dir` and ensure
+`<common-dir>/info/exclude` (creating `info/` if missing) contains
+`.oh-my-zcode/deepwork/`, adding it only if missing and leaving tracked
+`.gitignore` untouched. ZCode's ripgrep-based search would then skip the state
+directory, so `.ignore` must also contain `!.oh-my-zcode/`,
+`!.oh-my-zcode/deepwork/` plus `!.oh-my-zcode/deepwork/**` (`.ignore` rules take
+precedence over Git exclude rules), adding only missing entries. The bare
+`!.oh-my-zcode/` line is required: gitignore semantics do not re-include a file
+under an excluded parent directory, so without it the progress file stays
+invisible to codebase search. Skip the Git exclude step if the workspace is not
+a Git repository.
+
+Resume: read the progress file, then only the References it points to. Nothing else.
 
 ## Completion
 
 Rewrite the progress file as a tombstone of at most 15 lines: first line
 `status: completed`, then the final outcome, pointers to key deliverables,
 the remaining known issues, and the date. Finish with final validation and a
-concise summary.
+concise summary. Then delete the Deepwork-owned progress file when it is no
+longer needed, or follow the project's own tombstone convention. Do not delete
+producer-owned asset directories.

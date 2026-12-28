@@ -11,7 +11,7 @@ ZCode 插件市场仓库，包含 **oh-my-zcode** —— 多智能体编排插�
 | `marketplace.json` | ZCode 插件市场清单 |
 | `oh-my-zcode/` | 插件本体：agents / commands / hooks / skills / MCP 配置 |
 
-> 本仓库是插件**源仓库**。`.oh-my-zcode/` 已在本仓库 `.gitignore` 中忽略,防止自测产生的运行产物被误提交;使用方仓库的忽略规则由插件运行时按需写入(见 `skills/clonedeps`、`skills/deepwork`、`commands/loop` 的 loop-history、`commands/interview` 的 interview 产物;`skills/worktrees` 在 Desktop 原生任务下由 ZCode 托管、不写忽略规则)。
+> 本仓库是插件**源仓库**。`.oh-my-zcode/` 已在本仓库 `.gitignore` 中忽略,防止自测产生的运行产物被误提交;使用方仓库的忽略规则由插件运行时按需写入:通过 `git rev-parse --git-common-dir` 写 `<common-dir>/info/exclude` 隐藏运行产物(不改受控 `.gitignore`,主仓与链接 worktree 共用),同时用 `.ignore` 白名单保留 ZCode 检索可见性(见 `skills/clonedeps`、`skills/deepwork`、`skills/worktrees`、`commands/loop` 的 loop-history、`commands/interview` 的 interview 产物;`skills/worktrees` 在 Desktop 原生任务下由 ZCode 托管、不写忽略规则)。
 
 ## 安装
 

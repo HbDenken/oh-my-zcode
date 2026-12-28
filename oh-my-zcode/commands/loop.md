@@ -25,7 +25,7 @@ Examples:
 
 Once all three are clear, run the loop per the `loop-engineering` skill (success types, attempt protocol, and escalation rules live there).
 
-Before the first attempt, keep history out of git: append `.oh-my-zcode/loop-history/` to `.gitignore` if missing, and add `!.oh-my-zcode/`, `!.oh-my-zcode/loop-history/`, `!.oh-my-zcode/loop-history/**` to `.ignore` if missing. Never duplicate existing entries.
+Before the first attempt, keep history out of git: resolve the local exclude file via `git rev-parse --git-common-dir` and append `.oh-my-zcode/loop-history/` to `<common-dir>/info/exclude` if missing (creating `info/` if needed), leaving tracked `.gitignore` untouched. Add `!.oh-my-zcode/`, `!.oh-my-zcode/loop-history/`, `!.oh-my-zcode/loop-history/**` to `.ignore` if missing so ZCode's search can still read history. Never duplicate existing entries. Skip the Git exclude step if the workspace is not a Git repository.
 
 User input: $ARGUMENTS
 
